@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Star Catcher ⭐ صيد النجوم</title>
+<meta name="claude:search" content="لعبة نقر سريعة ثنائية اللغة (عربي وإنجليزي): نجوم ونيازك تتساقط، المس النجوم واجمع كومبو وتجنب القنابل. فيها قوى خاصة (تجميد، قلب، نجمة ذهبية)، مستويات صعوبة، أصوات، زر مشاركة النتيجة، وحياة إضافية. تشبه ألعاب الهواتف الخفيفة مثل Fruit Ninja.">
+<meta name="description" content="Tap the falling stars, build combos, avoid bombs! A fast arcade tap game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<style>
+:root{--bg:#0e0c24;--card:#1b1840;--text:#f1efff;--muted:#a39fc4;--accent:#7c5cff;--accent2:#ffb02e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+.wrap{width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;padding:10px;gap:8px}
+.bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:14px;padding:8px 14px;font-weight:700}
+.bar small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+#hearts{font-size:16px;letter-spacing:1px;min-width:80px;text-align:center}
+#snd{background:none;border:0;font-size:20px;cursor:pointer;padding:0 4px;color:inherit}
+#area{position:relative;flex:1;border-radius:18px;overflow:hidden;min-height:240px;background:#120f33;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(14,12,36,.86);text-align:center;padding:20px;backdrop-filter:blur(3px)}
+.ov h1{margin:0;font-size:30px}
+.ov p{margin:0;color:var(--muted);line-height:1.7}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:14px;padding:13px 30px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+button.b:active{transform:translateY(2px)}
+button.b.alt{background:var(--accent2);color:#2b1a00}
+button.b.sm{padding:8px 18px;font-size:14px;background:transparent;border:1px solid var(--muted);color:var(--muted);box-shadow:none}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <span><small data-i="score"></small><b id="sc">0</b></span>
+    <span id="hearts">❤️❤️❤️</span>
+    <span><small data-i="best"></small><b id="bs">0</b></span>
+    <button id="snd" aria-label="sound">🔊</button>
+  </div>
+  <div id="area">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="start">
+      <h1 data-i="title"></h1>
+      <p data-i="how"></p>
+      <button class="b" id="go" data-i="start"></button>
+    </div>
+    <div class="ov hide" id="end">
+      <h1 id="endTitle"></h1>
+      <p><span data-i="yourScore"></span> <b id="fin">0</b> &nbsp;|&nbsp; <span data-i="lvl"></span> <b id="finl">1</b></p>
+      <button class="b alt" id="adBtn"></button>
+      <button class="b" id="again" data-i="again"></button>
+      <button class="b sm" id="shr" data-i="share"></button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var PORTAL='none';
+var L=((navigator.language||'en').slice(0,2)==='ar')?'ar':'en';
+var TT={
+ar:{title:'⭐ صيد النجوم',how:'المس النجوم قبل ما تسقط واجمع كومبو!<br>تجنّب القنابل 💣<br>🌟 ×5 &nbsp; ❄️ تباطؤ &nbsp; ❤️ حياة',start:'ابدأ اللعب',score:'النقاط',best:'الأفضل',yourScore:'نتيجتك:',lvl:'المستوى',again:'العب مرة ثانية',over:'انتهت اللعبة',rec:'🏆 رقم قياسي جديد!',revAd:'📺 شاهد إعلان وكمّل بحياة إضافية',revFree:'❤️ كمّل بحياة إضافية',share:'📤 تحدَّ أصدقاءك',copied:'✓ تم النسخ',slow:'❄️ تباطؤ',combo:'كومبو',lvlUp:'المستوى ',st:function(s){return 'جبت '+s+' نقطة في لعبة صيد النجوم ⭐ تقدر تغلبني؟'}},
+en:{title:'⭐ Star Catcher',how:'Tap the stars before they fall and build combos!<br>Avoid the bombs 💣<br>🌟 ×5 &nbsp; ❄️ slow-mo &nbsp; ❤️ life',start:'Play',score:'Score',best:'Best',yourScore:'Your score:',lvl:'Level',again:'Play again',over:'Game over',rec:'🏆 New record!',revAd:'📺 Watch an ad to continue with an extra life',revFree:'❤️ Continue with an extra life',share:'📤 Challenge your friends',copied:'✓ Copied',slow:'❄️ Slow-mo',combo:'Combo',lvlUp:'Level ',st:function(s){return 'I scored '+s+' in Star Catcher ⭐ Can you beat me?'}}
+},T=TT[L];
+document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+var $=function(i){return document.getElementById(i)};
+(function(){var e=document.querySelectorAll('[data-i]');for(var i=0;i<e.length;i++)e[i].innerHTML=T[e[i].getAttribute('data-i')]})();
+
+/* ---------- Portal ads adapter (CrazyGames / Poki / none) ---------- */
+var adMute=false;
+function loadSdk(src,cb){var s=document.createElement('script');s.src=src;s.onload=function(){cb(false)};s.onerror=function(){cb(true)};document.head.appendChild(s)}
+var Ads={real:PORTAL!=='none',ready:false,
+ init:function(){
+  if(PORTAL==='crazygames')loadSdk('https://sdk.crazygames.com/crazygames-sdk-v3.js',function(err){try{if(err||!window.CrazyGames)return;window.CrazyGames.SDK.init().then(function(){Ads.ready=true}).catch(function(){})}catch(e){}});
+  else if(PORTAL==='poki')loadSdk('https://game-cdn.poki.com/scripts/v2/poki-sdk.js',function(err){try{if(err||!window.PokiSDK)return;window.PokiSDK.init().then(function(){Ads.ready=true;try{window.PokiSDK.gameLoadingFinished()}catch(e){}}).catch(function(){})}catch(e){}});
+ },
+ play:function(){try{if(!Ads.ready)return;if(PORTAL==='crazygames')window.CrazyGames.SDK.game.gameplayStart();if(PORTAL==='poki')window.PokiSDK.gameplayStart()}catch(e){}},
+ stop:function(){try{if(!Ads.ready)return;if(PORTAL==='crazygames')window.CrazyGames.SDK.game.gameplayStop();if(PORTAL==='poki')window.PokiSDK.gameplayStop()}catch(e){}},
+ mid:function(cb){
+  var done=function(){adMute=false;cb()};
+  try{
+   if(PORTAL==='crazygames'&&Ads.ready){window.CrazyGames.SDK.ad.requestAd('midgame',{adStarted:function(){adMute=true},adFinished:done,adError:done});return}
+   if(PORTAL==='poki'&&Ads.ready){window.PokiSDK.commercialBreak(function(){adMute=true}).then(done);return}
+  }catch(e){}
+  done();
+ },
+ rewarded:function(ok,no){
+  var fin=function(){adMute=false};
+  try{
+   if(PORTAL==='crazygames'&&Ads.ready){window.CrazyGames.SDK.ad.requestAd('rewarded',{adStarted:function(){adMute=true},adFinished:function(){fin();ok()},adError:function(){fin();no()}});return}
+   if(PORTAL==='poki'&&Ads.ready){window.PokiSDK.rewardedBreak(function(){adMute=true}).then(function(s){fin();s?ok():no()});return}
+  }catch(e){}
+  if(Ads.real)no();else ok();
+ }
+};
+Ads.init();
+
+/* ---------- Game ---------- */
+var cv=$('cv'),cx=cv.getContext('2d'),W=300,H=400,DPR=Math.min(window.devicePixelRatio||1,2);
+var area=$('area'),start=$('start'),end=$('end');
+function rs(){var r=area.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',rs);rs();
+var best=0,sound=true,games=0;
+try{best=parseInt(localStorage.getItem('sc_best2'))||0}catch(e){}
+$('bs').textContent=best;
+var S={mode:'menu',score:0,lives:3,combo:0,spawn:0,slow:0,shake:0,level:1,revived:false};
+var objs=[],parts=[],texts=[],bg=[],last=0,AC=null;
+for(var i=0;i<45;i++)bg.push({x:Math.random(),y:Math.random(),s:Math.random()*1.6+.4,p:Math.random()*6});
+function beep(f,d,t){if(!sound||adMute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+$('snd').onclick=function(){sound=!sound;this.textContent=sound?'🔊':'🔇'};
+function hud(){$('sc').textContent=S.score;$('hearts').textContent=S.lives>0?'❤️'.repeat(S.lives):'💔';$('bs').textContent=best}
+function burst(x,y,c,n){for(var i=0;i<n;i++){var a=Math.random()*6.28,v=60+Math.random()*180;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6+Math.random()*.3,c:c})}}
+function say(x,y,s,c){texts.push({x:x,y:y,s:s,l:.9,c:c||'#fff'})}
+function speed(){return 130+S.level*24}
+function spawn(){
+  var r=Math.random(),bomb=Math.min(.3,.14+S.level*.015),t='star';
+  if(r<bomb)t='bomb';else if(r<bomb+.04)t=S.lives<5?'heart':'star';else if(r<bomb+.07)t='ice';else if(r<bomb+.15)t='gold';
+  objs.push({t:t,x:34+Math.random()*(W-68),y:-30,vx:(Math.random()-.5)*70,vy:speed()*(.8+Math.random()*.5),r:t==='gold'?30:26,rot:0,rv:(Math.random()-.5)*3});
+}
+function mult(){return 1+Math.min(4,Math.floor(S.combo/5))}
+function hit(o){
+  var m=mult();
+  if(o.t==='star'){S.combo++;m=mult();S.score+=m;burst(o.x,o.y,'#ffd23f',10);say(o.x,o.y,'+'+m,'#ffd23f');beep(500+Math.min(S.combo,20)*25,.12)}
+  else if(o.t==='gold'){S.combo++;m=mult();S.score+=5*m;burst(o.x,o.y,'#ffb02e',22);say(o.x,o.y,'+'+5*m,'#ffb02e');beep(900,.2,'triangle')}
+  else if(o.t==='heart'){S.lives=Math.min(5,S.lives+1);burst(o.x,o.y,'#ff5c8a',16);say(o.x,o.y,'❤️ +1','#ff8fab');beep(700,.25,'triangle')}
+  else if(o.t==='ice'){S.slow=5;burst(o.x,o.y,'#7fd8ff',18);say(o.x,o.y,T.slow,'#7fd8ff');beep(400,.3,'triangle')}
+  else if(o.t==='bomb'){S.lives--;S.combo=0;S.shake=.35;burst(o.x,o.y,'#ff4d4d',28);say(o.x,o.y,'💥','#ff4d4d');beep(110,.35,'sawtooth');try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+  var nl=1+Math.floor(S.score/30);
+  if(nl>S.level){S.level=nl;say(W/2,H/2,T.lvlUp+nl+' 🔥','#fff');beep(660,.3,'square')}
+  hud();
+  if(S.lives<=0)over();
+}
+function showEnd(){
+  var nb=S.score>0&&S.score>=best&&S.newBest;
+  $('endTitle').textContent=nb?T.rec:T.over;
+  $('fin').textContent=S.score;$('finl').textContent=S.level;
+  var b=$('adBtn'),can=!S.revived&&(!Ads.real||Ads.ready);
+  b.textContent=Ads.real?T.revAd:T.revFree;
+  b.classList.toggle('hide',!can);
+  $('shr').textContent=T.share;
+  end.classList.remove('hide');
+}
+function over(){
+  S.mode='over';Ads.stop();games++;
+  S.newBest=S.score>best;
+  if(S.newBest){best=S.score;try{localStorage.setItem('sc_best2',best)}catch(e){}}
+  hud();
+  if(Ads.real&&Ads.ready&&games%2===0){S.mode='ad';Ads.mid(function(){S.mode='over';showEnd()})}else showEnd();
+}
+function newGame(){
+  rs();S.mode='play';S.score=0;S.lives=3;S.combo=0;S.spawn=0;S.slow=0;S.level=1;S.revived=false;S.newBest=false;
+  objs=[];parts=[];texts=[];start.classList.add('hide');end.classList.add('hide');hud();Ads.play();
+}
+function revive(){
+  S.revived=true;S.lives=2;S.combo=0;objs=objs.filter(function(o){return o.t!=='bomb'});
+  end.classList.add('hide');S.mode='play';hud();Ads.play();
+}
+$('go').onclick=newGame;$('again').onclick=newGame;
+$('adBtn').onclick=function(){S.mode='ad';Ads.rewarded(revive,function(){S.mode='over'})};
+$('shr').onclick=function(){
+  var txt=T.st(S.score),b=this;
+  try{if(navigator.share){navigator.share({text:txt,url:location.href});return}}catch(e){}
+  try{navigator.clipboard.writeText(txt+' '+location.href);b.textContent=T.copied}catch(e){}
+};
+cv.addEventListener('pointerdown',function(e){
+  if(S.mode!=='play')return;
+  var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  for(var i=objs.length-1;i>=0;i--){var o=objs[i],dx=o.x-x,dy=o.y-y;if(dx*dx+dy*dy<(o.r+16)*(o.r+16)){objs.splice(i,1);hit(o);return}}
+});
+var EM={star:'⭐',gold:'🌟',bomb:'💣',heart:'❤️',ice:'❄️'};
+function step(dt){
+  var ts=S.slow>0?.4:1;
+  if(S.slow>0)S.slow-=dt;
+  if(S.shake>0)S.shake-=dt;
+  if(S.mode==='play'){
+    S.spawn-=dt*1000*ts;
+    if(S.spawn<=0){spawn();S.spawn=Math.max(260,820-S.level*45)}
+    for(var i=objs.length-1;i>=0;i--){
+      var o=objs[i];o.y+=o.vy*dt*ts;o.x+=o.vx*dt*ts;o.rot+=o.rv*dt*ts;
+      if(o.x<o.r||o.x>W-o.r)o.vx*=-1;
+      if(o.y>H+40){if(o.t==='star'||o.t==='gold')S.combo=0;objs.splice(i,1)}
+    }
+  }
+  for(var j=parts.length-1;j>=0;j--){var p=parts[j];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=240*dt;p.l-=dt;if(p.l<=0)parts.splice(j,1)}
+  for(var k=texts.length-1;k>=0;k--){var t=texts[k];t.y-=50*dt;t.l-=dt;if(t.l<=0)texts.splice(k,1)}
+}
+function draw(now){
+  cx.save();
+  if(S.shake>0)cx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
+  var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a1450');g.addColorStop(1,'#0b0920');
+  cx.fillStyle=g;cx.fillRect(-10,-10,W+20,H+20);
+  for(var i=0;i<bg.length;i++){var b=bg[i];cx.globalAlpha=.4+.4*Math.sin(now/600+b.p);cx.fillStyle='#fff';cx.fillRect(b.x*W,b.y*H,b.s,b.s)}
+  cx.globalAlpha=1;cx.textAlign='center';cx.textBaseline='middle';
+  for(var j=0;j<objs.length;j++){var o=objs[j];cx.save();cx.translate(o.x,o.y);cx.rotate(o.rot);cx.font=(o.r*1.7)+'px serif';if(o.t==='gold'){cx.shadowColor='#ffb02e';cx.shadowBlur=22}cx.fillText(EM[o.t],0,0);cx.restore()}
+  for(var k=0;k<parts.length;k++){var p=parts[k];cx.globalAlpha=Math.max(0,p.l*1.6);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,3,0,6.28);cx.fill()}
+  cx.globalAlpha=1;cx.font='bold 20px system-ui,sans-serif';
+  for(var m=0;m<texts.length;m++){var t=texts[m];cx.globalAlpha=Math.min(1,t.l*2);cx.fillStyle=t.c;cx.fillText(t.s,t.x,t.y)}
+  cx.globalAlpha=1;
+  if(S.slow>0){cx.fillStyle='rgba(100,200,255,.12)';cx.fillRect(0,0,W,H)}
+  if(S.mode==='play'){
+    cx.font='bold 14px system-ui,sans-serif';cx.fillStyle='rgba(255,255,255,.7)';cx.textAlign='right';cx.fillText(T.lvl+' '+S.level,W-12,16);
+    if(S.combo>=3){cx.textAlign='left';cx.fillStyle='#ffd23f';cx.font='bold 17px system-ui,sans-serif';cx.fillText(T.combo+' '+S.combo+'  ×'+mult(),12,16)}
+  }
+  cx.restore();
+}
+function loop(now){
+  var dt=Math.min(.033,(now-last)/1000||0);last=now;
+  step(dt);draw(now);requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
